@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSA Representative Fee Calculator</title>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    :root {
+      --navy:       #1A3A5C;
+      --navy-dark:  #0F2540;
+      --navy-mid:   #254D7A;
+      --gold:       #C8960C;
+      --gold-light: #F0B429;
+      --steel:      #6B7A8D;
+      --steel-light:#A8B4C2;
+      --bg:         #F0F3F7;
+      --surface:    #FFFFFF;
+      --border:     #D1D9E2;
+      --text:       #1C2B3A;
+      --text-muted: #5A6A7A;
+      --success:    #1A7A4A;
+      --cap-warn:   #B54708;
+      --radius:     8px;
+      --shadow:     0 2px 12px rgba(15,37,64,.12);
+      --shadow-lg:  0 8px 32px rgba(15,37,64,.18);
+    }
+ 
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 64px;
+    }
+ 
+    /* ─── Header ────────────────────────────────────────────────── */
+    .header {
+      width: 100%;
+      max-width: 640px;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+ 
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+    }
+ 
+    .header-badge svg { flex-shrink: 0; }
+ 
+    h1 {
+      font-size: clamp(20px, 4vw, 26px);
+      font-weight: 800;
+      color: var(--navy-dark);
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+ 
+    .header-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+ 
+    /* ─── Card ──────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 640px;
+      overflow: hidden;
+    }
+ 
+    .card-top-bar {
+      height: 5px;
+      background: linear-gradient(90deg, var(--navy), var(--gold-light));
+    }
+ 
+    .card-body {
+      padding: 32px 36px 36px;
+    }
+ 
+    /* ─── Section label ─────────────────────────────────────────── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--steel);
+      margin-bottom: 18px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+ 
+    /* ─── Input Group ───────────────────────────────────────────── */
+    .field-group { margin-bottom: 20px; }
+ 
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+ 
+    .field-hint {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: -3px;
+      margin-bottom: 7px;
+    }
+ 
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+ 
+    .input-prefix {
+      position: absolute;
+      left: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--steel);
+      pointer-events: none;
+      user-select: none;
+    }
+ 
+    input[type="number"] {
+      width: 100%;
+      padding: 11px 14px 11px 30px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      background: #FAFBFD;
+      transition: border-color .18s, box-shadow .18s;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+ 
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+ 
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--navy-mid);
+      box-shadow: 0 0 0 3px rgba(26,58,92,.12);
+      background: #fff;
+    }
+ 
+    input[type="date"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      background: #FAFBFD;
+      transition: border-color .18s, box-shadow .18s;
+      font-family: inherit;
+    }
+ 
+    input[type="date"]:focus {
+      outline: none;
+      border-color: var(--navy-mid);
+      box-shadow: 0 0 0 3px rgba(26,58,92,.12);
+      background: #fff;
+    }
+ 
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      filter: invert(.35) sepia(1) saturate(2) hue-rotate(170deg);
+      padding: 4px;
+    }
+ 
+    /* ─── Section Break ─────────────────────────────────────────── */
+    .section-break {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      align-items: center;
+      margin: 56px 0 8px;
+    }
+ 
+    .section-break-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--steel-light), transparent);
+    }
+ 
+    /* ─── Alt accents for second calculator ─────────────────────── */
+    .header-badge.badge-alt {
+      background: var(--gold);
+    }
+ 
+    .card-top-bar.bar-alt {
+      background: linear-gradient(90deg, var(--gold), var(--navy-mid));
+    }
+ 
+    /* ─── Cap Progress Bar ──────────────────────────────────────── */
+    .cap-section {
+      background: #F5F8FC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 26px;
+    }
+ 
+    .cap-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+ 
+    .cap-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+ 
+    .cap-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy-dark);
+    }
+ 
+    .progress-track {
+      background: var(--border);
+      border-radius: 99px;
+      height: 10px;
+      overflow: hidden;
+    }
+ 
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--navy-mid), var(--gold-light));
+      width: 0%;
+      transition: width .5s cubic-bezier(.4,0,.2,1), background .3s;
+    }
+ 
+    .progress-fill.at-cap {
+      background: linear-gradient(90deg, var(--cap-warn), #F59E0B);
+    }
+ 
+    .cap-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 7px;
+    }
+ 
+    .cap-note.capped {
+      color: var(--cap-warn);
+      font-weight: 600;
+    }
+ 
+    /* ─── Results Grid ──────────────────────────────────────────── */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+ 
+    .result-card {
+      background: #F5F8FC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition: background .2s;
+    }
+ 
+    .result-card.highlight {
+      background: var(--navy-dark);
+      border-color: var(--navy-dark);
+    }
+ 
+    .result-card.highlight .result-label { color: rgba(255,255,255,.65); }
+    .result-card.highlight .result-value { color: #fff; }
+    .result-card.highlight .result-sub   { color: rgba(255,255,255,.5); }
+ 
+    .result-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--steel);
+      margin-bottom: 5px;
+    }
+ 
+    .result-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      letter-spacing: -.01em;
+      line-height: 1;
+    }
+ 
+    .result-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+ 
+    /* ─── Total Fee (full-width) ────────────────────────────────── */
+    .total-fee-card {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-mid) 100%);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+    }
+ 
+    .total-fee-left .total-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: rgba(255,255,255,.6);
+      margin-bottom: 3px;
+    }
+ 
+    .total-fee-left .total-formula {
+      font-size: 11px;
+      color: rgba(255,255,255,.4);
+    }
+ 
+    .total-fee-amount {
+      font-size: 32px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -.02em;
+    }
+ 
+    .gold-accent { color: var(--gold-light); }
+ 
+    /* ─── Placeholder state ─────────────────────────────────────── */
+    .result-value.empty,
+    .total-fee-amount.empty {
+      opacity: .3;
+    }
+ 
+    /* ─── Buttons ───────────────────────────────────────────────── */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+ 
+    .btn {
+      flex: 1;
+      padding: 13px 20px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: transform .12s, box-shadow .12s, background .15s;
+      letter-spacing: .02em;
+    }
+ 
+    .btn:active { transform: scale(.97); }
+ 
+    .btn-calculate {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(26,58,92,.35);
+    }
+ 
+    .btn-calculate:hover {
+      background: var(--navy-mid);
+      box-shadow: 0 6px 20px rgba(26,58,92,.4);
+    }
+ 
+    .btn-clear {
+      background: #fff;
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+    }
+ 
+    .btn-clear:hover {
+      background: var(--bg);
+      border-color: var(--steel-light);
+    }
+ 
+    /* ─── Footer note ───────────────────────────────────────────── */
+    .footer-note {
+      margin-top: 20px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.6;
+      max-width: 640px;
+    }
+ 
+    /* ─── Responsive ────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .card-body { padding: 24px 20px 28px; }
+      .results-grid { grid-template-columns: 1fr; }
+      .total-fee-card { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .total-fee-amount { font-size: 26px; }
+    }
+ 
+    /* ─── Animate results in ────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    .animate-in {
+      animation: fadeUp .3s ease both;
+    }
+  </style>
+</head>
+<body>
+ 
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-badge">
+      <!-- SSA-style shield icon -->
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <path d="M7 1L2 3v4c0 3 2.5 5.5 5 6 2.5-.5 5-3 5-6V3L7 1z" fill="rgba(255,255,255,.85)" stroke="rgba(255,255,255,.4)" stroke-width=".6"/>
+        <path d="M5 7l1.5 1.5L9 5.5" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      SSA — Victory Disability
+    </div>
+    <h1>Attorney Fee Calculator</h1>
+    <p class="header-sub">
+      Computes attorney / representative fees for SSDI disability claims<br>
+      <!-- per 42 U.S.C. § 406(a) — 25% rule &amp; $9,200 withholding cap -->
+    </p>
+  </header>
+ 
+  <!-- ── Main Card ────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-top-bar"></div>
+    <div class="card-body">
+ 
+      <!-- INPUT -->
+      <p class="section-label">Claimant SSDI Back Payment</p>
+ 
+      <div class="field-group">
+        <label class="field-label" for="backpay">Total SSDI Back Payment</label>
+        <span class="field-hint">Enter the gross retroactive benefit amount awarded</span>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="backpay" placeholder="0.00" min="0" step="0.01" inputmode="decimal" />
+        </div>
+      </div>
+ 
+      <hr class="divider" />
+ 
+      <!-- CAP METER -->
+      <p class="section-label">Fee Withholding — $9,200 Cap</p>
+ 
+      <div class="cap-section">
+        <div class="cap-header">
+          <span class="cap-title">25% vs. $9,200 cap</span>
+          <span class="cap-value" id="cap-pct-label">—</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="cap-bar"></div>
+        </div>
+        <p class="cap-note" id="cap-note">Enter a back payment amount to see the withholding status.</p>
+      </div>
+ 
+      <!-- RESULTS GRID -->
+      <p class="section-label">Breakdown</p>
+ 
+      <div class="results-grid">
+ 
+        <div class="result-card">
+          <div class="result-label">25% of Back Payment</div>
+          <div class="result-value empty" id="res-25pct">—</div>
+          <div class="result-sub">Back Payment × 25%</div>
+        </div>
+ 
+        <div class="result-card">
+          <div class="result-label">Amount Withheld</div>
+          <div class="result-value empty" id="res-withheld">—</div>
+          <div class="result-sub">Min(25%, $9,200.00)</div>
+        </div>
+ 
+        <div class="result-card">
+          <div class="result-label">User Fee (SSA)</div>
+          <div class="result-value empty" id="res-userfee">—</div>
+          <div class="result-sub">6.3% of Withheld or $123, lesser</div>
+        </div>
+ 
+        <div class="result-card highlight">
+          <div class="result-label">User Fee Basis</div>
+          <div class="result-value empty" id="res-userfee-basis">—</div>
+          <div class="result-sub" id="res-userfee-rule">Applied rule</div>
+        </div>
+ 
+      </div>
+ 
+      <!-- TOTAL FEE -->
+      <div class="total-fee-card">
+        <div class="total-fee-left">
+          <div class="total-label">Total Fee Payable to Representative</div>
+          <div class="total-formula">Amount Withheld − User Fee</div>
+        </div>
+        <div class="total-fee-amount empty" id="res-total">$—</div>
+      </div>
+ 
+      <!-- BUTTONS -->
+      <div class="btn-row">
+        <button class="btn btn-calculate" id="btn-calc" onclick="calculate()">Calculate</button>
+        <button class="btn btn-clear" id="btn-clear" onclick="clearAll()">Clear</button>
+      </div>
+ 
+    </div><!-- /card-body -->
+  </div><!-- /card -->
+ 
+  <!-- ── Section Divider ─────────────────────────────────────── -->
+  <div class="section-break">
+    <span class="section-break-line"></span>
+  </div>
+ 
+  <!-- ── Header 2 ─────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-badge badge-alt">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <rect x="2" y="3" width="10" height="9" rx="1.2" fill="rgba(255,255,255,.85)" stroke="rgba(255,255,255,.4)" stroke-width=".6"/>
+        <path d="M2 5.5h10" stroke="white" stroke-width=".8"/>
+        <path d="M4.5 1.5v3M9.5 1.5v3" stroke="white" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+      Entitlement &amp; Back Payment
+    </div>
+    <h1>Entitlement Date &amp; Retroactivity Calculator</h1>
+    <p class="header-sub">
+      Determines the SSDI entitlement begin date, whether back payment applies,<br>
+      and the exact retroactive period — per the 5-month waiting period &amp; 12-month prior filing rule
+    </p>
+  </header>
+ 
+  <!-- ── Entitlement Card ─────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-top-bar bar-alt"></div>
+    <div class="card-body">
+ 
+      <!-- INPUTS -->
+      <p class="section-label">Case Dates</p>
+ 
+      <div class="field-group">
+        <label class="field-label" for="filing-date">Filing Date</label>
+        <span class="field-hint">Date the disability claim was filed with SSA</span>
+        <div class="input-wrap">
+          <input type="date" id="filing-date" />
+        </div>
+      </div>
+ 
+      <div class="field-group">
+        <label class="field-label" for="onset-date">Established Onset Date (EOD)</label>
+        <span class="field-hint">Date SSA determined the disability began</span>
+        <div class="input-wrap">
+          <input type="date" id="onset-date" />
+        </div>
+      </div>
+ 
+      <div class="field-group">
+        <label class="field-label" for="approval-date">Case Approval Date</label>
+        <span class="field-hint">Date the favorable determination was issued</span>
+        <div class="input-wrap">
+          <input type="date" id="approval-date" />
+        </div>
+      </div>
+ 
+      <hr class="divider" />
+ 
+      <!-- RULE INDICATOR -->
+      <div class="cap-section" id="rule-banner-wrap" style="display:none;">
+        <div class="cap-header">
+          <span class="cap-title" id="rule-banner-title">12-Month Filing Rule</span>
+        </div>
+        <p class="cap-note" id="rule-banner-text"></p>
+      </div>
+ 
+      <!-- RESULTS -->
+      <p class="section-label">Entitlement Results</p>
+ 
+      <div class="results-grid">
+ 
+        <div class="result-card highlight">
+          <div class="result-label">Entitlement Begin</div>
+          <div class="result-value empty" id="res-entitlement">—</div>
+          <div class="result-sub" id="res-entitlement-rule">Onset + 5-month wait</div>
+        </div>
+ 
+        <div class="result-card">
+          <div class="result-label">Back Payment?</div>
+          <div class="result-value empty" id="res-bp-flag">—</div>
+          <div class="result-sub" id="res-bp-reason">Pending calculation</div>
+        </div>
+ 
+      </div>
+ 
+      <!-- BP PERIOD -->
+      <div class="total-fee-card" id="bp-period-card">
+        <div class="total-fee-left">
+          <div class="total-label">Back Payment Period</div>
+          <div class="total-formula">Entitlement Begin → month prior to Approval Date</div>
+        </div>
+        <div class="total-fee-amount empty" id="res-bp-period">N/A</div>
+      </div>
+ 
+      <!-- BUTTONS -->
+      <div class="btn-row">
+        <button class="btn btn-calculate" id="btn-calc-2" onclick="calculateEntitlement()">Calculate</button>
+        <button class="btn btn-clear" id="btn-clear-2" onclick="clearEntitlement()">Clear</button>
+      </div>
+ 
+    </div><!-- /card-body -->
+  </div><!-- /card -->
+ 
+  <p class="footer-note">
+    For informational purposes only. Always verify fee amounts and entitlement dates with the official SSA determination.<br>
+    Reflects the standard 5-month SSDI waiting period and the 12-month retroactivity limit under 42 U.S.C. § 423(b).
+    <hr>
+    Developed by: Orlando Velasquez
+    
+  </p>
+ 
+  <!-- ── JavaScript ─────────────────────────────────────────────── -->
+  <script>
+    /* ── Helpers ─────────────────────────────────────────── */
+    const fmt = (n) =>
+      new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(n);
+ 
+    const el = (id) => document.getElementById(id);
+ 
+    function setResult(id, value, animated = true) {
+      const node = el(id);
+      node.textContent = value;
+      node.classList.remove('empty');
+      if (animated) {
+        node.classList.remove('animate-in');
+        void node.offsetWidth; // reflow
+        node.classList.add('animate-in');
+      }
+    }
+ 
+    /* ── Core Calculation ────────────────────────────────── */
+    function calculate() {
+      const rawInput = el('backpay').value.trim();
+ 
+      // Validation
+      if (rawInput === '' || isNaN(parseFloat(rawInput)) || parseFloat(rawInput) < 0) {
+        el('backpay').focus();
+        el('backpay').style.borderColor = '#C0392B';
+        el('backpay').style.boxShadow   = '0 0 0 3px rgba(192,57,43,.15)';
+        setTimeout(() => {
+          el('backpay').style.borderColor = '';
+          el('backpay').style.boxShadow   = '';
+        }, 1800);
+        return;
+      }
+ 
+      const backpay = parseFloat(rawInput);
+      const CAP     = 9200.00;
+ 
+      /* ── Formulas ─────────────────────────────────────── */
+ 
+      // 1. 25% of back payment
+      const pct25 = backpay * 0.25;
+ 
+      // 2. Amount Withheld = MIN(25%, $9,200)
+      const withheld = pct25 >= CAP ? CAP : pct25;
+      const isCapped = pct25 >= CAP;
+ 
+      // 3. User Fee: 6.3% of Amount Withheld vs $123 — whichever is LESS
+      const userFee63  = withheld * 0.063;
+      const userFee    = userFee63 > 123 ? 123 : userFee63;
+      const feeRule    = userFee63 > 123 ? 'Fixed $123.00 applied' : '6.3% of Withheld (< $123)';
+ 
+      // 4. Total Fee Payable = Withheld - User Fee
+      const totalFee = withheld - userFee;
+ 
+      /* ── Cap Progress Bar ─────────────────────────────── */
+      const pctOfCap  = Math.min((pct25 / CAP) * 100, 100);
+      const bar       = el('cap-bar');
+      bar.style.width = pctOfCap.toFixed(1) + '%';
+ 
+      if (isCapped) {
+        bar.classList.add('at-cap');
+        el('cap-note').textContent = '⚠️  25% exceeds the $9,200 cap — withheld amount set to $9,200.00.';
+        el('cap-note').className   = 'cap-note capped';
+      } else {
+        bar.classList.remove('at-cap');
+        el('cap-note').textContent = `25% (${fmt(pct25)}) is below the $9,200 cap — full 25% withheld.`;
+        el('cap-note').className   = 'cap-note';
+      }
+ 
+      el('cap-pct-label').textContent = pctOfCap.toFixed(1) + '% of cap';
+ 
+      /* ── Render Results ───────────────────────────────── */
+      setResult('res-25pct',        fmt(pct25));
+      setResult('res-withheld',     fmt(withheld));
+      setResult('res-userfee',      fmt(userFee));
+      setResult('res-userfee-basis', userFee63 > 123 ? '$123.00' : fmt(userFee63));
+      el('res-userfee-rule').textContent = feeRule;
+ 
+      // Total
+      const totalNode = el('res-total');
+      totalNode.textContent = fmt(totalFee);
+      totalNode.classList.remove('empty', 'animate-in');
+      void totalNode.offsetWidth;
+      totalNode.classList.add('animate-in');
+    }
+ 
+    /* ── Clear ───────────────────────────────────────────── */
+    function clearAll() {
+      el('backpay').value = '';
+ 
+      const resetIds = ['res-25pct','res-withheld','res-userfee','res-userfee-basis'];
+      resetIds.forEach(id => {
+        el(id).textContent = '—';
+        el(id).classList.add('empty');
+        el(id).classList.remove('animate-in');
+      });
+ 
+      el('res-userfee-rule').textContent = 'Applied rule';
+      el('res-total').textContent = '$—';
+      el('res-total').classList.add('empty');
+      el('res-total').classList.remove('animate-in');
+ 
+      el('cap-bar').style.width = '0%';
+      el('cap-bar').classList.remove('at-cap');
+      el('cap-pct-label').textContent = '—';
+      el('cap-note').textContent = 'Enter a back payment amount to see the withholding status.';
+      el('cap-note').className   = 'cap-note';
+ 
+      el('backpay').focus();
+    }
+ 
+    /* ── Allow Enter key to trigger Calculate ─────────────── */
+    document.getElementById('backpay').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') calculate();
+    });
+ 
+    /* ═══════════════════════════════════════════════════════════
+       ENTITLEMENT DATE & RETROACTIVITY CALCULATOR
+       ═══════════════════════════════════════════════════════════ */
+ 
+    const MONTH_NAMES = ['January','February','March','April','May','June',
+                          'July','August','September','October','November','December'];
+ 
+    // Convert a "YYYY-MM-DD" date input value to an absolute month index
+    // (year * 12 + monthIndex), ignoring the day entirely.
+    function toAbsMonth(dateStr) {
+      const [y, m] = dateStr.split('-').map(Number);
+      return y * 12 + (m - 1);
+    }
+ 
+    // Extract the day-of-month component from a "YYYY-MM-DD" string.
+    function toDay(dateStr) {
+      return Number(dateStr.split('-')[2]);
+    }
+ 
+    function absMonthToLabel(absMonth) {
+      const y = Math.floor(absMonth / 12);
+      const m = ((absMonth % 12) + 12) % 12;
+      return `${MONTH_NAMES[m]} ${y}`;
+    }
+ 
+    function calculateEntitlement() {
+      const filingVal   = el('filing-date').value;
+      const onsetVal    = el('onset-date').value;
+      const approvalVal = el('approval-date').value;
+ 
+      // Validation — all three dates required
+      const inputs = [
+        { id: 'filing-date',   val: filingVal },
+        { id: 'onset-date',    val: onsetVal },
+        { id: 'approval-date', val: approvalVal },
+      ];
+ 
+      let hasError = false;
+      inputs.forEach(({ id, val }) => {
+        const node = el(id);
+        if (!val) {
+          node.style.borderColor = '#C0392B';
+          node.style.boxShadow   = '0 0 0 3px rgba(192,57,43,.15)';
+          hasError = true;
+        } else {
+          node.style.borderColor = '';
+          node.style.boxShadow   = '';
+        }
+      });
+ 
+      if (hasError) {
+        setTimeout(() => {
+          inputs.forEach(({ id }) => {
+            el(id).style.borderColor = '';
+            el(id).style.boxShadow   = '';
+          });
+        }, 1800);
+        return;
+      }
+ 
+      /* ── Convert to absolute month integers ──────────────── */
+      const filingMonth   = toAbsMonth(filingVal);
+      const onsetMonth    = toAbsMonth(onsetVal);
+      const approvalMonth = toAbsMonth(approvalVal);
+ 
+      /* ── Step 1: Entitlement Begin = Onset + 5-month wait ──
+         The onset month normally does NOT count as a waiting month
+         (e.g. onset Feb 10 2024 → wait Mar,Apr,May,Jun,Jul → entitled Aug 2024),
+         which is onsetMonth + 6.
+         EXCEPTION: if onset falls on the 1st of the month, that month IS
+         counted as the first waiting month ("month zero")
+         (e.g. onset Feb 1 2024 → wait Feb,Mar,Apr,May,Jun → entitled Jul 2024),
+         which is onsetMonth + 5. */
+      const onsetIsFirstOfMonth = toDay(onsetVal) === 1;
+      const naturalEntitlement  = onsetMonth + (onsetIsFirstOfMonth ? 5 : 6);
+ 
+      /* ── Step 2: 12-month filing rule ─────────────────────
+         Entitlement can never begin earlier than (Filing - 12 months) */
+      const earliestAllowed = filingMonth - 12;
+      const ruleApplied     = naturalEntitlement < earliestAllowed;
+      const entitlementMonth = ruleApplied ? earliestAllowed : naturalEntitlement;
+ 
+      /* ── Step 3: Back Payment determination ───────────────
+         BP applies only if entitlement begins BEFORE the approval month */
+      const hasBP = entitlementMonth < approvalMonth;
+ 
+      /* ── Step 4: Back Payment Period ──────────────────────
+         From entitlement month through the calendar month
+         immediately prior to the approval month */
+      const bpEndMonth = approvalMonth - 1;
+ 
+      /* ── Render: Entitlement Begin ────────────────────────── */
+      setResult('res-entitlement', absMonthToLabel(entitlementMonth));
+      el('res-entitlement-rule').textContent = ruleApplied
+        ? '12-month filing rule applied'
+        : 'Onset + 5-month wait';
+ 
+      /* ── Render: Rule Banner ───────────────────────────────── */
+      const bannerWrap = el('rule-banner-wrap');
+      if (ruleApplied) {
+        bannerWrap.style.display = 'block';
+        el('rule-banner-title').textContent = '⚠ 12-Month Filing Rule Applied';
+        el('rule-banner-text').className = 'cap-note capped';
+        el('rule-banner-text').textContent =
+          `Onset date is more than 12 months before the filing date. Entitlement is capped ` +
+          `at ${absMonthToLabel(earliestAllowed)} (12 months prior to filing), rather than ` +
+          `${absMonthToLabel(naturalEntitlement)} (the natural Onset + 5-month result).`;
+      } else {
+        bannerWrap.style.display = 'block';
+        el('rule-banner-title').textContent = '5-Month Waiting Period';
+        el('rule-banner-text').className = 'cap-note';
+        el('rule-banner-text').textContent = onsetIsFirstOfMonth
+          ? `Onset falls on the 1st of the month, so that month counts as the first waiting month — entitlement begins 5 months later.`
+          : `Entitlement begins the month after the standard 5-month wait following onset.`;
+      }
+ 
+      /* ── Render: Back Payment flag ────────────────────────── */
+      const bpFlagNode = el('res-bp-flag');
+      bpFlagNode.textContent = hasBP ? 'Yes' : 'No';
+      bpFlagNode.classList.remove('empty');
+      bpFlagNode.style.color = hasBP ? 'var(--success)' : 'var(--cap-warn)';
+ 
+      el('res-bp-reason').textContent = hasBP
+        ? 'Entitlement begins before the approval date'
+        : 'Entitlement begins on/after the approval date — no retro';
+ 
+      /* ── Render: Back Payment Period ──────────────────────── */
+      const bpPeriodNode = el('res-bp-period');
+      if (hasBP) {
+        bpPeriodNode.textContent = `${absMonthToLabel(entitlementMonth)} – ${absMonthToLabel(bpEndMonth)}`;
+      } else {
+        bpPeriodNode.textContent = 'N/A';
+      }
+      bpPeriodNode.classList.remove('empty');
+      bpPeriodNode.classList.remove('animate-in');
+      void bpPeriodNode.offsetWidth;
+      bpPeriodNode.classList.add('animate-in');
+    }
+ 
+    function clearEntitlement() {
+      ['filing-date', 'onset-date', 'approval-date'].forEach(id => {
+        el(id).value = '';
+        el(id).style.borderColor = '';
+        el(id).style.boxShadow   = '';
+      });
+ 
+      el('res-entitlement').textContent = '—';
+      el('res-entitlement').classList.add('empty');
+      el('res-entitlement-rule').textContent = 'Onset + 5-month wait';
+ 
+      el('res-bp-flag').textContent = '—';
+      el('res-bp-flag').classList.add('empty');
+      el('res-bp-flag').style.color = '';
+      el('res-bp-reason').textContent = 'Pending calculation';
+ 
+      el('res-bp-period').textContent = 'N/A';
+      el('res-bp-period').classList.add('empty');
+ 
+      el('rule-banner-wrap').style.display = 'none';
+ 
+      el('filing-date').focus();
+    }
+ 
+    /* ── Allow Enter key to trigger Calculate (entitlement block) ──
+       The calculation itself already validates that all three date
+       fields are filled in before running, so Enter simply triggers
+       the same guarded calculateEntitlement() call as the button. */
+    ['filing-date', 'onset-date', 'approval-date'].forEach(id => {
+      el(id).addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') calculateEntitlement();
+      });
+    });
+  </script>
+</body>
+</html>
